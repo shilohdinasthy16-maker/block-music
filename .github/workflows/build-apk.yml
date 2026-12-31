@@ -29,7 +29,7 @@ jobs:
       - name: Preparar proyecto Android
         run: flutter create . --platforms=android
 
-           - name: Actualizar Android SDK a 36
+      - name: Actualizar Android SDK a 36
         run: |
           python3 - <<'PY'
           import pathlib
@@ -43,20 +43,31 @@ jobs:
               if path.exists():
                   content = path.read_text()
                   content = re.sub(
-                      r'compileSdk(?:Version)?\s*(?:=\s*)?flutter\.compileSdkVersion',
-                      'compileSdk = 36',
+                      r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?flutter\.compileSdkVersion\s*$',
+                      r'\1compileSdk = 36',
                       content
                   )
                   content = re.sub(
-                      r'compileSdk(?:Version)?\s*(?:=\s*)?34\b',
-                      'compileSdk = 36',
+                      r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?\d+\s*$',
+                      r'\1compileSdk = 36',
                       content
                   )
                   path.write_text(content)
-                  print("Archivo actualizado:", name)
-                  print([
-                      line.strip()
-                      for line in content.splitlines()
-                      if "compileSdk" in line
-                  ])
+                  print("Archivo:", name)
+                  for line in content.splitlines():
+                      if "compileSdk" in line:
+                          print(line.strip())
+
           PY
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOCK-MUSIC-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
