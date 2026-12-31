@@ -55,7 +55,26 @@ jobs:
               if count != 1:
                   raise SystemExit("No se pudo insertar el namespace en on_audio_query_android")
               gradle.write_text(content)
-          print("Namespace configurado en:", gradle)
+          # Alinear la compilación Java con Kotlin en JVM 17.
+          content = gradle.read_text()
+          if re.search(r'(?s)compileOptions\\s*\\{.*?\\}', content):
+              content = re.sub(
+                  r'(?s)(compileOptions\\s*\\{).*?(\\})',
+                  r'\\1\\n        sourceCompatibility JavaVersion.VERSION_17\\n        targetCompatibility JavaVersion.VERSION_17\\n    \\2',
+                  content,
+                  count=1
+              )
+          else:
+              content, count = re.subn(
+                  r'(?m)^(\\s*android\\s*\\{)',
+                  r"\\1\\n    compileOptions {\\n        sourceCompatibility JavaVersion.VERSION_17\\n        targetCompatibility JavaVersion.VERSION_17\\n    }",
+                  content,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("No se pudo configurar Java 17 en on_audio_query_android")
+          gradle.write_text(content)
+          print("Namespace y compatibilidad Java 17 configurados en:", gradle)
           PY
 
       - name: Forzar Android SDK 36 en todos los módulos
