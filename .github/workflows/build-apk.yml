@@ -1,4 +1,3 @@
-
 name: Construir BLOCK MUSIC APK
 
 on:
@@ -32,6 +31,33 @@ jobs:
       - name: Instalar dependencias
         run: flutter pub get
 
+      - name: Corregir namespace de on_audio_query_android
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          gradle = pathlib.Path.home() / ".pub-cache/hosted/pub.dev/on_audio_query_android-1.1.0/android/build.gradle"
+          if not gradle.exists():
+              matches = list((pathlib.Path.home() / ".pub-cache/hosted/pub.dev").glob("on_audio_query_android-*/android/build.gradle"))
+              if not matches:
+                  raise SystemExit("No se encontró el build.gradle de on_audio_query_android")
+              gradle = matches[0]
+
+          content = gradle.read_text()
+          if not re.search(r'(?m)^\s*namespace\s+', content):
+              content, count = re.subn(
+                  r'(?m)^(\s*android\s*\{)',
+                  r"\1\n    namespace 'com.lucasjosino.on_audio_query'",
+                  content,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("No se pudo insertar el namespace en on_audio_query_android")
+              gradle.write_text(content)
+          print("Namespace configurado en:", gradle)
+          PY
+
       - name: Forzar Android SDK 36 en todos los módulos
         run: |
           python3 - <<'PY'
@@ -42,11 +68,9 @@ jobs:
               pathlib.Path("android"),
               pathlib.Path.home() / ".pub-cache/hosted/pub.dev"
           ]
-
           pattern = re.compile(
               r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)(\s*(?://.*)?$)'
           )
-
           for root in roots:
               if not root.exists():
                   continue
@@ -61,7 +85,6 @@ jobs:
                   if updated != content:
                       path.write_text(updated)
                       print("Actualizado:", path)
-
           PY
 
       - name: Compilar APK
