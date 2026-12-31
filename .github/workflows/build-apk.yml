@@ -1,3 +1,4 @@
+
 name: Construir BLOCK MUSIC APK
 
 on:
@@ -27,6 +28,37 @@ jobs:
 
       - name: Preparar proyecto Android
         run: flutter create . --platforms=android
+
+      - name: Actualizar Android SDK a 36
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          for name in [
+              "android/app/build.gradle",
+              "android/app/build.gradle.kts"
+          ]:
+              path = pathlib.Path(name)
+              if path.exists():
+                  content = path.read_text()
+                  content = re.sub(
+                      r'compileSdk\s*=\s*flutter\.compileSdkVersion',
+                      'compileSdk = 36',
+                      content
+                  )
+                  content = re.sub(
+                      r'compileSdkVersion\s+flutter\.compileSdkVersion',
+                      'compileSdkVersion 36',
+                      content
+                  )
+                  content = re.sub(
+                      r'compileSdk\s*=\s*34',
+                      'compileSdk = 36',
+                      content
+                  )
+                  path.write_text(content)
+          PY
 
       - name: Instalar dependencias
         run: flutter pub get
