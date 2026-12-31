@@ -1,0 +1,21 @@
+name: block_music
+description: BLOCK MUSIC V2 - Glass AMOLED music player.
+publish_to: 'none'
+version: 2.0.0+2
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.9.42
+  just_audio_background: ^0.0.1-beta.17
+  on_audio_query: ^2.9.0
+  path_provider: ^2.1.5
+  file_picker: ^8.1.7
+  video_player: ^2.9.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
