@@ -29,39 +29,40 @@ jobs:
       - name: Preparar proyecto Android
         run: flutter create . --platforms=android
 
-      - name: Actualizar Android SDK a 36
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Forzar Android SDK 36 en todos los módulos
         run: |
           python3 - <<'PY'
           import pathlib
           import re
 
-          for name in [
-              "android/app/build.gradle",
-              "android/app/build.gradle.kts"
-          ]:
-              path = pathlib.Path(name)
-              if path.exists():
-                  content = path.read_text()
-                  content = re.sub(
-                      r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?flutter\.compileSdkVersion\s*$',
-                      r'\1compileSdk = 36',
+          roots = [
+              pathlib.Path("android"),
+              pathlib.Path.home() / ".pub-cache/hosted/pub.dev"
+          ]
+
+          pattern = re.compile(
+              r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)(\s*(?://.*)?$)'
+          )
+
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in root.rglob("*"):
+                  if path.name not in ("build.gradle", "build.gradle.kts"):
+                      continue
+                  content = path.read_text(errors="ignore")
+                  updated = pattern.sub(
+                      lambda m: m.group(1) + "36" + m.group(2),
                       content
                   )
-                  content = re.sub(
-                      r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?\d+\s*$',
-                      r'\1compileSdk = 36',
-                      content
-                  )
-                  path.write_text(content)
-                  print("Archivo:", name)
-                  for line in content.splitlines():
-                      if "compileSdk" in line:
-                          print(line.strip())
+                  if updated != content:
+                      path.write_text(updated)
+                      print("Actualizado:", path)
 
           PY
-
-      - name: Instalar dependencias
-        run: flutter pub get
 
       - name: Compilar APK
         run: flutter build apk --release
